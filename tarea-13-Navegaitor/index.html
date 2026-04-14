@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tarea DOM</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.5/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-SgOJa3DmI69IUzQ2PVdRZhwQ+dy64/BUtbMJw1MZ8t5HZApcHrRKUc4W0kG879m7" crossorigin="anonymous">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Creepster&display=swap" rel="stylesheet">
+</head>
+
+<body> 
+
+  <nav class="navegador navbar bg-dark">
+    <div class="container">
+      <a class="navbar-brand text-info d-flex align-items-center" href="#">
+        <img src="assets/img/alien.244x256.png"  width="40" height="40" class="me-2">
+        NaveGaitor
+      </a>
+    </div>
+  </nav>
+
+  <div class="imagen-fondo">
+    <img src="assets/img/nasa-fondo3.jpg" alt="Imagen Paranormal" class="w-100 imagen-ajustada">
+  </div>
+  <div id="pantalla-bienvenida" class="bienvenida">
+    <div class="contenido-bienvenida text-center text-white">
+      <h1>Bienvenidos a <span class="sitio-web">NaveGaitor</span></h1>
+      <h3>Un espacio para compartir historias, anécdotas y experiencias paranormales: OVNIs, fantasmas y más...</h3>
+    </div>
+  </div>
+  
+
+  <template id="template-conversacion">
+    <div class="preguntas">
+      <div class="overlay">
+        <h3 class="titulo-tema"></h3>
+        <img class="imagen-tema img-fluid" src="" alt="">
+        <form class="comentario-form">
+          <div class="input-group mt-3">
+            <h3 class="pregunta-tema"></h3>
+            <input type="text" class="form-control input-comentario" placeholder="Comparte tu experiencia...">
+            <button type="submit" class="btn btn-info">Enviar</button>
+          </div>
+        </form>
+        <div class="respuestas mt-4 text-white">
+          <h5>Respuestas:</h5>
+        </div>
+      </div>
+    </div>
+  </template>
+  
+  <div id="contenedor-temas"></div>
+  
+
+  <script>
+   
+  window.addEventListener("load", () => {
+    const bienvenida = document.getElementById("pantalla-bienvenida");
+    setTimeout(() => {
+      bienvenida.classList.add("oculto");
+    }, 2000);
+
+    const temas = [
+      {
+        id: "ovni",  // ID único para guardar en localStorage
+        titulo: "Cuando vas al campo a desestresarte y terminas siendo el plato principal",
+        pregunta: "¿Alguna vez has tenido una experiencia paranormal?",
+        imagen: "assets/img/858400-512.png",
+        imagenComentario: "assets/img/" // imagen sobre los comentarios
+      },
+      {
+        id: "fantasma",
+        titulo: "También tuviste un amigo imaginario… o ya era un inquilino del más allá?",
+        pregunta: "",
+        imagen: "assets/img/fantasmas-reales-fotos.jpg",
+        imagenComentario: "" 
+      }
+    ];
+        
+      const template = document.getElementById("template-conversacion");
+      const contenedor = document.getElementById("contenedor-temas");
+
+      temas.forEach((tema) => {
+        const clon = template.content.cloneNode(true);
+        clon.querySelector(".titulo-tema").textContent = tema.titulo;
+        clon.querySelector(".pregunta-tema").textContent = tema.pregunta;
+        clon.querySelector(".imagen-tema").src = tema.imagen;
+
+        const formulario = clon.querySelector("form");
+        const input = clon.querySelector(".input-comentario");
+        const respuestas = clon.querySelector(".respuestas");
+
+        // Imagen sobre los comentarios
+        const imgEncima = document.createElement("img");
+        imgEncima.src = tema.imagenComentario;
+        imgEncima.alt = "Imagen decorativa sobre comentarios";
+        imgEncima.className = "img-fluid mb-2";
+        respuestas.insertBefore(imgEncima, respuestas.firstChild);
+
+        // Cargar comentarios guardados
+        const comentariosGuardados = JSON.parse(localStorage.getItem("comentarios-" + tema.id)) || [];
+        comentariosGuardados.forEach((texto) => {
+          respuestas.appendChild(crearComentario(texto));
+        });
+
+        // Manejo del formulario
+        formulario.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const texto = input.value.trim();
+          if (!texto) return;
+
+          respuestas.appendChild(crearComentario(texto));
+          input.value = "";
+
+          // Guardar en localStorage
+          comentariosGuardados.push(texto);
+          localStorage.setItem("comentarios-" + tema.id, JSON.stringify(comentariosGuardados));
+        });
+
+        contenedor.appendChild(clon);
+      });
+
+          function crearComentario(texto, comentariosGuardados, idTema) {
+          const comentario = document.createElement("div");
+          comentario.className = "comentario mt-3 p-3 bg-dark rounded";
+
+          comentario.innerHTML = `
+          <p class="text-white comentario-texto">${texto}</p>
+          <div class="d-flex align-items-center gap-2 mt-2 flex-wrap">
+            <button class="btn btn-outline-danger btn-sm like-btn">❤️ <span class="like-count">0</span></button>
+            <button class="btn btn-outline-light btn-sm share-btn">🔗 Compartir</button>
+            <button class="btn btn-outline-secondary btn-sm eliminar-btn">🗑 Eliminar</button>
+            <button class="btn btn-outline-info btn-sm responder-btn">💬 Responder</button>
+          </div>
+          <div class="respuestas-secundarias mt-2 ps-3"></div>`;
+
+          // Botón "like"
+          comentario.querySelector(".like-btn").addEventListener("click", () => {
+          const contador = comentario.querySelector(".like-count");
+          contador.textContent = parseInt(contador.textContent) + 1;
+          });
+
+          // Botón "compartir"
+          comentario.querySelector(".share-btn").addEventListener("click", () => {
+          const compartirTexto = `Estoy leyendo esto en NaveGaitor: "${texto}"`;
+          if (navigator.share) {
+            navigator.share({ title: 'NaveGaitor', text: compartirTexto, url: window.location.href }).catch(console.error);
+          } else {
+            alert(compartirTexto);
+          }
+        });
+
+        // Botón "eliminar"
+        comentario.querySelector(".eliminar-btn").addEventListener("click", () => {
+          comentario.remove();
+          const index = comentariosGuardados.indexOf(texto);
+          if (index !== -1) {
+            comentariosGuardados.splice(index, 1);
+            localStorage.setItem("comentarios-" + idTema, JSON.stringify(comentariosGuardados));
+          }
+        });
+
+        // Botón "responder"
+        comentario.querySelector(".responder-btn").addEventListener("click", () => {
+          const respuestasSecundarias = comentario.querySelector(".respuestas-secundarias");
+
+          // Evita crear múltiples inputs
+          if (respuestasSecundarias.querySelector("input")) return;
+
+          const inputRespuesta = document.createElement("input");
+          inputRespuesta.type = "text";
+          inputRespuesta.placeholder = "Responder...";
+          inputRespuesta.className = "form-control form-control-sm mt-2";
+
+          inputRespuesta.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && inputRespuesta.value.trim() !== "") {
+              const resp = document.createElement("div");
+              resp.className = "bg-secondary text-white p-2 rounded mb-1";
+              resp.textContent = inputRespuesta.value.trim();
+              respuestasSecundarias.appendChild(resp);
+              inputRespuesta.remove();
+            }
+          });
+
+          respuestasSecundarias.appendChild(inputRespuesta);
+          inputRespuesta.focus();
+        });
+
+        return comentario;
+      }
+
+        });
+
+   /* 
+    const formulario = document.getElementById("formOvni");
+    const inputComentario = document.getElementById("inputOvni");
+    const listaComentarios = document.getElementById("respuestasOvni");
+
+  
+    formulario.addEventListener("submit", function (evento) {  
+      evento.preventDefault(); // Hace que la pagina no se tenga que actualizar después de enviar o comentar un mensaje. 
+  
+      const texto = inputComentario.value; // Se verá "publicado" el comentario una vez compartido.
+  
+      const nuevoComentario = document.createElement("div");
+      nuevoComentario.setAttribute("class", "comentario");
+
+      nuevoComentario.innerHTML = `<p>${texto}</p>`;  // concatena un texto.
+
+      listaComentarios.appendChild(nuevoComentario);
+      inputComentario.value = ""; // Borra el comentario escrito en la caja de texto una vez enviado.
+    }); */
+
+
+  
+  </script>
+  
+</body>
+</html>
